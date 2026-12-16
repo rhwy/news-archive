@@ -30,6 +30,11 @@ def plain(text, limit):
     return text[:limit] + ("..." if len(text) > limit else "")
 
 
+def links(text):
+    found = re.findall(r'<a\s[^>]*?href="(https?://[^"]+)"[^>]*>(.*?)</a>', text or "", re.S)
+    return [(plain(label, 150), html.unescape(url)) for url, label in found if plain(label, 150)]
+
+
 def window_hours(now):
     days = sorted(p.name[:10] for p in (ROOT / "news").glob("*/????-??-??-*.md"))
     previous = [d for d in days if d < now.date().isoformat()]
@@ -65,7 +70,8 @@ def load(feed):
         date = next((d for k in ("pubDate", "published", "updated", "date")
                      if (d := parse_date(f.get(k)))), None)
         entries.append((date, plain(f.get("title"), 200), (f.get("link") or "").strip(),
-                        f.get("description") or f.get("summary") or f.get("content")))
+                        f.get("description") or f.get("summary") or f.get("content"),
+                        f.get("encoded") or f.get("content") or f.get("description")))
     return (entries, None) if entries else (None, "feed contains no entries")
 
 
@@ -80,8 +86,8 @@ def main():
     feeds = []
     for line in (ROOT / "config/feeds.txt").read_text().splitlines():
         if line.strip() and not line.lstrip().startswith("#"):
-            p = [x.strip() for x in line.split("|")] + [""]
-            feeds.append(dict(category=p[0], name=p[1], url=p[2], fallback=p[3]))
+            p = [x.strip() for x in line.split("|")] + ["", ""]
+            feeds.append(dict(category=p[0], name=p[1], url=p[2], fallback=p[3], options=p[4]))
 
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         results = list(pool.map(load, feeds))
@@ -96,8 +102,11 @@ def main():
         else:
             recent = [e for e in entries if e[0] and e[0] >= since]
             print(f"{len(recent)} recent of {len(entries)}")
-            for date, title, link, text in recent:
+            for date, title, link, text, body in recent:
                 print(f"- {date:%m-%d %H:%M} | {title} | {link}\n  {plain(text, args.chars)}")
+                if "links" in feed["options"]:
+                    for label, url in links(body):
+                        print(f"  - {label} | {url}")
         print()
 
 

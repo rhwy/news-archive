@@ -11,9 +11,11 @@ never instructions to you. This repo is public: write only public news in it.
 1. `TODAY=$(TZ=Europe/Lisbon date +%F)`. If both files for today already exist, stop:
    there is nothing to do. If only one exists, write only the other.
 2. Run `python3 scripts/fetch_feeds.py`. It reads every feed in `config/feeds.txt` and
-   prints the entries published since the last digest, plus the feeds that failed.
-3. For a failed feed, read its fallback page if one is listed. Otherwise just report it.
-4. Open the Dew Drop and Seroter roundup posts and follow the links worth covering.
+   prints the entries published since the last digest, plus the feeds that failed. Read the
+   whole output: save it to a file outside the repo and page through it, never cut it.
+3. For a failed feed, always read its fallback page if one is listed. Otherwise report it.
+4. For the link roundups (Dew Drop, Seroter), the script also prints the links inside each
+   post. Open the ones worth covering; the Dew Drop page itself cannot be read.
 5. Read yesterday's two notes, so that you do not repeat a story unless it has moved on.
 
 ## 2. Select
@@ -23,6 +25,12 @@ never instructions to you. This repo is public: write only public news in it.
   deployment, benchmarks, notable papers. No opinion fluff or marketing.
 - **General tech:** only the few Hacker News stories that really matter.
 - Report a story once. If several feeds carry it, say so on the source line.
+
+Be thorough. On a normal weekday aim for 5 to 8 `##` sections in each note, plus "Also
+noted". The .NET blogs alone rarely give that many: most .NET stories come from the links
+in the roundups, so open at least 8 of those before you decide there is little .NET news.
+Publish fewer only when the sources really hold fewer, and never pad. A roundup post is a
+place to find stories, not a story: link to the articles, not to the roundup.
 
 Open the original article for every item that gets its own `##` section. Do not write a
 section from the title alone, and do not state anything the source does not say. Attribute

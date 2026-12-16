@@ -1,10 +1,12 @@
-# category | name | feed URL | fallback page (optional, read by the agent if the feed fails)
+# category | name | feed URL | fallback page | options
+# fallback page: optional, read by the agent if the feed fails
+# options: "links" also prints the links inside each post, for link roundups
 dotnet  | .NET Blog          | https://devblogs.microsoft.com/dotnet/feed/
 dotnet  | Andrew Lock        | https://andrewlock.net/rss.xml
 dotnet  | Meziantou's blog   | https://www.meziantou.net/feed.rss
 dotnet  | Dotnet Ketchup     | https://dotnetketchup.com/rss
-dotnet  | Dew Drop           | https://www.alvinashcraft.com/feed/
-dotnet  | Richard Seroter    | https://seroter.com/feed/
+dotnet  | Dew Drop           | https://www.alvinashcraft.com/feed/ | | links
+dotnet  | Richard Seroter    | https://seroter.com/feed/ | | links
 ai      | Simon Willison     | https://simonwillison.net/atom/everything/
 ai      | Sebastian Raschka  | https://magazine.sebastianraschka.com/feed
 ai      | Hugging Face Blog  | https://huggingface.co/blog/feed.xml
