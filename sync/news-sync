@@ -1,0 +1,223 @@
+#!/bin/bash
+# news-sync: copy new notes from the news-archive repo into an Obsidian vault (macOS).
+# Run "news-sync help" for usage. Works with the bash 3.2 that ships with macOS.
+set -uo pipefail
+
+LABEL="com.news-archive.sync"
+CONFIG="${NEWS_SYNC_CONFIG:-$HOME/.config/news-sync/config}"
+DATA="${NEWS_SYNC_DATA:-$HOME/.local/share/news-sync}"
+BIN="$HOME/.local/bin/news-sync"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+REPO="$DATA/repo"
+STATE="$DATA/synced.txt"     # repo paths already delivered, one per line
+LOG="$DATA/sync.log"
+LOCK="$DATA/lock"
+
+say()  { echo "$(date '+%Y-%m-%d %H:%M:%S') $*"; }
+die()  { say "ERROR: $*" >&2; exit 1; }
+
+usage() {
+  cat <<TXT
+Usage: news-sync <command>
+
+  install     set up the sync and start it (run again to update it)
+                --dest DIR     vault folder that receives the notes
+                --since DATE   first day to copy (YYYY-MM-DD, default: today)
+                --yes          do not ask anything
+  run         sync now
+  status      show the settings, the last sync and the log
+  config      open the settings file
+  uninstall   remove the sync (your notes and settings are kept)
+TXT
+}
+
+load_config() {
+  [ -f "$CONFIG" ] || die "no settings at $CONFIG; run: news-sync install"
+  REPO_URL="" BRANCH="main" DEST="" FOLDERS="" SINCE="" NOTIFY="yes"
+  # shellcheck disable=SC1090
+  . "$CONFIG" || die "cannot read $CONFIG"
+  [ -n "$REPO_URL" ] && [ -n "$DEST" ] && [ -n "$FOLDERS" ] || die "REPO_URL, DEST and FOLDERS must be set in $CONFIG"
+}
+
+update_repo() {
+  if [ ! -d "$REPO/.git" ]; then
+    rm -rf "$REPO"
+    git clone --quiet --branch "$BRANCH" "$REPO_URL" "$REPO"
+  else
+    git -C "$REPO" remote set-url origin "$REPO_URL" &&
+      git -C "$REPO" fetch --quiet origin "$BRANCH" &&
+      git -C "$REPO" reset --quiet --hard FETCH_HEAD
+  fi
+}
+
+cmd_run() {
+  load_config
+  export GIT_TERMINAL_PROMPT=0
+  mkdir -p "$DATA" && touch "$STATE"
+  # One run at a time; a lock older than 10 minutes was left by a crash.
+  find "$LOCK" -maxdepth 0 -mmin +10 -exec rmdir {} \; 2>/dev/null
+  mkdir "$LOCK" 2>/dev/null || { say "another sync is running"; return 0; }
+  trap 'rmdir "$LOCK" 2>/dev/null' EXIT
+
+  # Just after wake-up the network may not be there yet.
+  local try ok=""
+  for try in 1 2 3 4; do
+    if update_repo; then ok=1; break; fi
+    [ "$try" -lt 4 ] && sleep 15
+  done
+  [ -n "$ok" ] || die "cannot reach $REPO_URL; will try again at the next run"
+  [ -d "$DEST" ] || die "folder not found or not readable: $DEST"
+
+  local pair src dst file name day rel tmp copied=0 failed=0
+  for pair in $FOLDERS; do
+    src="${pair%%:*}"; dst="$DEST/${pair#*:}"
+    for file in "$REPO/$src"/*.md; do
+      [ -f "$file" ] || continue
+      name="$(basename "$file")"; rel="$src/$name"; day="${name:0:10}"
+      [ -n "$SINCE" ] && [[ "$day" < "$SINCE" ]] && continue
+      grep -qxF "$rel" "$STATE" && continue
+      if [ -e "$dst/$name" ]; then
+        say "kept existing $dst/$name"
+      else
+        tmp="$dst/.$name.tmp"
+        if mkdir -p "$dst" && cp "$file" "$tmp" && mv -n "$tmp" "$dst/$name"; then
+          say "copied $rel"; copied=$((copied + 1))
+        else
+          rm -f "$tmp" 2>/dev/null
+          say "ERROR: cannot write $dst/$name" >&2; failed=1; continue
+        fi
+      fi
+      echo "$rel" >> "$STATE"
+    done
+  done
+
+  [ "$failed" = 0 ] || return 1
+  date '+%Y-%m-%d %H:%M:%S' > "$DATA/last-success"
+  if [ "$copied" -gt 0 ]; then
+    say "done, $copied new"
+    [ "$NOTIFY" = yes ] && osascript -e "display notification \"$copied new note(s) in your vault\" with title \"News sync\"" >/dev/null 2>&1
+  fi
+  return 0
+}
+
+cmd_install() {
+  local self dest="" since="" yes="" origin answer
+  self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --dest)  dest="${2:?--dest needs a folder}"; shift 2 ;;
+      --since) since="${2:?--since needs a date}"; shift 2 ;;
+      --yes)   yes=1; shift ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  [ "$(uname)" = Darwin ] || die "this installer is for macOS"
+  command -v git >/dev/null || die "git is missing; run: xcode-select --install"
+
+  if [ -f "$CONFIG" ]; then
+    say "keeping settings in $CONFIG"
+    [ -z "$dest$since" ] || say "--dest and --since are ignored; edit the settings with: news-sync config"
+  else
+    if [ -z "$dest" ]; then
+      [ -n "${OBSIDIAN_DIR:-}" ] && dest="$OBSIDIAN_DIR/00_Inbox/30_News"
+      if [ -z "$yes" ]; then
+        read -r -p "Vault folder for the notes [${dest:-none}]: " answer
+        dest="${answer:-$dest}"
+      fi
+    fi
+    dest="${dest/#\~/$HOME}"
+    [ -n "$dest" ] || die "no folder given; use --dest"
+    [ -d "$dest" ] || die "folder not found: $dest"
+    since="${since:-$(date +%F)}"
+    origin="$(git -C "$(dirname "$self")" remote get-url origin 2>/dev/null || true)"
+    case "$origin" in
+      git@github.com:*) origin="https://github.com/${origin#git@github.com:}" ;;
+      "") origin="https://github.com/rhwy/news-archive.git" ;;
+    esac
+    mkdir -p "$(dirname "$CONFIG")"
+    {
+      echo "# Settings for news-sync. Changes apply from the next run."
+      echo
+      echo "# Where the notes come from"
+      printf 'REPO_URL=%q\n' "$origin"
+      echo 'BRANCH=main'
+      echo
+      echo "# Vault folder that receives them"
+      printf 'DEST=%q\n' "$dest"
+      echo
+      echo "# repo-folder:vault-subfolder pairs, separated by spaces (no spaces in names)"
+      echo 'FOLDERS="news/AI:AI news/Dotnet:Dotnet"'
+      echo
+      echo "# Ignore notes older than this day"
+      echo "SINCE=$since"
+      echo
+      echo "# Show a macOS notification when notes arrive: yes or no"
+      echo 'NOTIFY=yes'
+    } > "$CONFIG"
+    say "settings written to $CONFIG"
+  fi
+
+  mkdir -p "$DATA" "$(dirname "$BIN")" "$(dirname "$PLIST")"
+  if [ "$self" != "$BIN" ]; then cp "$self" "$BIN.new" && chmod +x "$BIN.new" && mv "$BIN.new" "$BIN"; fi
+
+  # Runs at login and twice an hour. If the Mac was asleep, launchd runs it on wake-up.
+  cat > "$PLIST" <<XML
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$LABEL</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>$BIN</string><string>run</string></array>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
+  <key>RunAtLoad</key><true/>
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Minute</key><integer>10</integer></dict>
+    <dict><key>Minute</key><integer>40</integer></dict>
+  </array>
+  <key>StandardOutPath</key><string>$LOG</string>
+  <key>StandardErrorPath</key><string>$LOG</string>
+</dict>
+</plist>
+XML
+  launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null && sleep 1
+  launchctl bootstrap "gui/$(id -u)" "$PLIST" || die "launchd refused $PLIST"
+  say "installed; the first sync is running now. Check it with: $BIN status"
+}
+
+cmd_status() {
+  load_config
+  echo "From:         $REPO_URL ($BRANCH)"
+  echo "To:           $DEST"
+  echo "Folders:      $FOLDERS"
+  echo "Since:        ${SINCE:-the beginning}"
+  echo "Last success: $(cat "$DATA/last-success" 2>/dev/null || echo never)"
+  if launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1; then echo "Schedule:     active"; else echo "Schedule:     NOT active"; fi
+  echo "Log ($LOG):"
+  tail -n 10 "$LOG" 2>/dev/null | sed 's/^/  /'
+}
+
+cmd_uninstall() {
+  launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null
+  rm -f "$PLIST" "$BIN"
+  rm -rf "$REPO"
+  say "removed; settings stay in $CONFIG and history in $DATA"
+}
+
+main() {
+  local cmd="${1:-help}"
+  [ $# -gt 0 ] && shift
+  case "$cmd" in
+    install)   cmd_install "$@" ;;
+    run)       cmd_run ;;
+    status)    cmd_status ;;
+    config)    open -t "$CONFIG" ;;
+    uninstall) cmd_uninstall ;;
+    help|-h|--help) usage ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
+main "$@"; exit $?

@@ -1,0 +1,15 @@
+# category | name | feed URL | fallback page (optional, read by the agent if the feed fails)
+dotnet  | .NET Blog          | https://devblogs.microsoft.com/dotnet/feed/
+dotnet  | Andrew Lock        | https://andrewlock.net/rss.xml
+dotnet  | Meziantou's blog   | https://www.meziantou.net/feed.rss
+dotnet  | Dotnet Ketchup     | https://dotnetketchup.com/rss
+dotnet  | Dew Drop           | https://www.alvinashcraft.com/feed/
+dotnet  | Richard Seroter    | https://seroter.com/feed/
+ai      | Simon Willison     | https://simonwillison.net/atom/everything/
+ai      | Sebastian Raschka  | https://magazine.sebastianraschka.com/feed
+ai      | Hugging Face Blog  | https://huggingface.co/blog/feed.xml
+ai      | Hugging Face Papers | https://huggingface.co/papers/rss | https://huggingface.co/papers
+ai      | Interconnects      | https://www.interconnects.ai/feed
+ai      | r/LocalLLaMA       | https://www.reddit.com/r/LocalLLaMA/.rss
+ai      | Latent Space       | https://www.latent.space/feed
+general | Hacker News        | https://news.ycombinator.com/rss
