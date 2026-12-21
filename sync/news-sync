@@ -165,8 +165,13 @@ cmd_install() {
     [ -n "$source" ] || die "no repository given; use --source URL"
     [ -n "$dest" ] || die "no folder given; use --dest DIR"
     dest="${dest/#\~/$HOME}"
-    # Create the last folder if needed, but not a whole path: that is more likely a typo.
-    [ -d "$dest" ] || mkdir "$dest" 2>/dev/null || die "folder not found: $(dirname "$dest")"
+    if [ ! -d "$dest" ]; then
+      if [ -z "$yes" ]; then
+        answer="$(ask "$dest does not exist. Create it? [Y/n] ")"
+        case "$answer" in [nN]*) die "no folder created" ;; esac
+      fi
+      mkdir -p "$dest" || die "cannot create $dest"
+    fi
     dest="$(cd "$dest" && pwd)"
     if [ -n "$since" ] && ! [[ "$since" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then die "--since needs YYYY-MM-DD"; fi
     since="${since:-$(date +%F)}"

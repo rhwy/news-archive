@@ -34,7 +34,8 @@ The installer asks two questions:
 1. **Which repository to sync.** Press Enter for the one above, or type another, such as
    your own fork.
 2. **Which local folder receives the notes**, for example `~/Notes/News` or a folder in
-   your Obsidian vault. Each topic gets its own subfolder.
+   your Obsidian vault. It offers to create the folder if needed. Each topic gets its own
+   subfolder.
 
 To skip the questions, add `--dest <folder> --yes`, and `--since YYYY-MM-DD` to also
 fetch older notes. Read [install.sh](install.sh) and [sync/news-sync](sync/news-sync)
