@@ -1,17 +1,20 @@
-# category | name | feed URL | fallback page | options
-# fallback page: optional, read by the agent if the feed fails
-# options: "links" also prints the links inside each post, for link roundups
-dotnet  | .NET Blog          | https://devblogs.microsoft.com/dotnet/feed/
-dotnet  | Andrew Lock        | https://andrewlock.net/rss.xml
-dotnet  | Meziantou's blog   | https://www.meziantou.net/feed.rss
-dotnet  | Dotnet Ketchup     | https://dotnetketchup.com/rss
-dotnet  | Dew Drop           | https://www.alvinashcraft.com/feed/ | | links
-dotnet  | Richard Seroter    | https://seroter.com/feed/ | | links
-ai      | Simon Willison     | https://simonwillison.net/atom/everything/
-ai      | Sebastian Raschka  | https://magazine.sebastianraschka.com/feed
-ai      | Hugging Face Blog  | https://huggingface.co/blog/feed.xml
-ai      | Hugging Face Papers | https://huggingface.co/papers/rss | https://huggingface.co/papers
-ai      | Interconnects      | https://www.interconnects.ai/feed
-ai      | r/LocalLLaMA       | https://www.reddit.com/r/LocalLLaMA/.rss
-ai      | Latent Space       | https://www.latent.space/feed
-general | Hacker News        | https://news.ycombinator.com/rss
+# One feed per line: id | category | name | feed URL | fallback page | options
+#   id        short and stable: logs/feeds.csv and the weekly stats use it
+#   category  dotnet, ai or general
+#   fallback  optional page the agent reads when the feed fails
+#   options   "links" also prints the links inside each post (for link roundups)
+# Hugging Face Papers uses its JSON API, because the RSS feed now needs a login.
+dotnet-blog   | dotnet  | .NET Blog           | https://devblogs.microsoft.com/dotnet/feed/
+andrewlock    | dotnet  | Andrew Lock         | https://andrewlock.net/rss.xml
+meziantou     | dotnet  | Meziantou's blog    | https://www.meziantou.net/feed.rss
+dotnetketchup | dotnet  | Dotnet Ketchup      | https://dotnetketchup.com/rss
+dewdrop       | dotnet  | Dew Drop            | https://www.alvinashcraft.com/feed/        |                                | links
+seroter       | dotnet  | Richard Seroter     | https://seroter.com/feed/                  |                                | links
+willison      | ai      | Simon Willison      | https://simonwillison.net/atom/everything/
+raschka       | ai      | Sebastian Raschka   | https://magazine.sebastianraschka.com/feed
+hf-blog       | ai      | Hugging Face Blog   | https://huggingface.co/blog/feed.xml
+hf-papers     | ai      | Hugging Face Papers | https://huggingface.co/api/daily_papers    | https://huggingface.co/papers
+interconnects | ai      | Interconnects       | https://www.interconnects.ai/feed
+localllama    | ai      | r/LocalLLaMA        | https://www.reddit.com/r/LocalLLaMA/.rss
+latentspace   | ai      | Latent Space        | https://www.latent.space/feed
+hackernews    | general | Hacker News         | https://news.ycombinator.com/rss
