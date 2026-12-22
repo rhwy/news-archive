@@ -10,6 +10,7 @@ meziantou     | dotnet  | Meziantou's blog    | https://www.meziantou.net/feed.r
 dotnetketchup | dotnet  | Dotnet Ketchup      | https://dotnetketchup.com/rss
 dewdrop       | dotnet  | Dew Drop            | https://www.alvinashcraft.com/feed/        |                                | links
 seroter       | dotnet  | Richard Seroter     | https://seroter.com/feed/                  |                                | links
+khalid        | dotnet  | Khalid Abuhakmeh    | https://khalidabuhakmeh.com/feed.xml
 willison      | ai      | Simon Willison      | https://simonwillison.net/atom/everything/
 raschka       | ai      | Sebastian Raschka   | https://magazine.sebastianraschka.com/feed
 hf-blog       | ai      | Hugging Face Blog   | https://huggingface.co/blog/feed.xml
@@ -17,4 +18,8 @@ hf-papers     | ai      | Hugging Face Papers | https://huggingface.co/api/daily
 interconnects | ai      | Interconnects       | https://www.interconnects.ai/feed
 localllama    | ai      | r/LocalLLaMA        | https://www.reddit.com/r/LocalLLaMA/.rss
 latentspace   | ai      | Latent Space        | https://www.latent.space/feed
+foundry       | ai      | Microsoft Foundry   | https://devblogs.microsoft.com/foundry/feed/
+github-ai     | ai      | GitHub Blog AI & ML | https://github.blog/ai-and-ml/feed/
+openai        | ai      | OpenAI News         | https://openai.com/news/rss.xml
+google-ai     | ai      | Google AI Blog      | https://blog.google/technology/ai/rss/
 hackernews    | general | Hacker News         | https://news.ycombinator.com/rss
